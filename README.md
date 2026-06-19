@@ -8,7 +8,7 @@ A Claude Code skill that fires a prompt **exactly when your next 5-hour usage wi
 
 ## Why
 
-Claude usage limits work in 5-hour blocks. Kick off a heavy run 20 minutes before a reset and you burn the stub of the old window, hit the limit, and stall. `fresh` detects the next reset (via [ccusage](https://github.com/ryoppippi/ccusage)) and schedules your prompt for reset **+ 2 minutes** — the +2 matters, because one-shot crons can fire up to 90 seconds early and land your run in the old, exhausted window.
+Claude usage limits work in 5-hour blocks. Kick off a heavy run 20 minutes before a reset and you burn the stub of the old window, hit the limit, and stall. `fresh` detects the next reset from the **authoritative** source — Anthropic's `five_hour.resets_at` (the same value the REPL's 5h usage line shows), with [ccusage](https://github.com/ryoppippi/ccusage) as a labeled fallback — and schedules your prompt for reset **+ 2 minutes** — the +2 matters, because one-shot crons can fire up to 90 seconds early and land your run in the old, exhausted window.
 
 Two modes:
 
@@ -48,7 +48,7 @@ git clone https://github.com/lucasyhzhu-debug/fresh ~/.claude/skills/fresh
 
 - **Windows-first.** `--clear` mode uses `schtasks`; on macOS/Linux the skill says to use `at`/`launchd` instead, but that path is less travelled.
 - Headless runs default to `--permission-mode acceptEdits`; unattended Bash/git needs `--dangerously-skip-permissions`, which is your call to make.
-- Reset detection shells out to `npx ccusage@latest`; offline, fall back to `--at` (your reset time is shown by `/usage`).
+- Reset detection reads `five_hour.resets_at` (status-line cache → live `/api/oauth/usage`), falling back to `npx ccusage@latest` (labeled, may be early). Offline or rate-limited, fall back to `--at` (your reset time is shown by `/usage`).
 - Scheduled tasks self-delete after firing; logs land in `tmp/fresh-run-<id>.log`, resumable with `claude --resume`.
 
 ## License
